@@ -1,0 +1,70 @@
+/* Dragon Egg. The night is the page, and the egg is its only light. DESIGN.md explains the tokens. */
+@font-face { font-family: "Caprasimo"; src: url("./fonts/caprasimo.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Nunito"; src: url("./fonts/nunito.woff2") format("woff2"); font-weight: 200 1000; font-display: swap; }
+:root {
+  /* primitives: a hue and a step */
+  --night-950: #08191f; --night-900: #0d2730; --night-800: #17404a;
+  --cream-50: #fff6e0; --coral-400: #ff8f63; --coral-700: #a83f22; --coral-950: #35110a; --ember-300: #ffd58a;
+  /* roles: the only colours that rules below use */
+  --color-bg: var(--night-900); --color-text: var(--cream-50); --color-text-soft: #d5e5e1; --color-time: var(--ember-300);
+  --color-action: var(--coral-400); --color-action-hover: #ffa27c; --color-action-edge: var(--coral-700); --color-on-action: var(--coral-950);
+  --color-rest: #35565d; --color-on-rest: #dbe7e4; --color-control: var(--night-800); --color-control-hover: #20525d; --color-focus: var(--cream-50);
+  --type-note: 0.875rem; --type-body: 1rem; --type-lead: 1.25rem; --type-title: 1.625rem; --type-big: clamp(2.25rem, 11.5vw, 2.75rem); --type-time: 4.5rem;
+  --gap-2: 8px; --gap-3: 12px; --gap-4: 16px;
+  --radius-move: 22px; --radius-small: 14px;
+  --edge: max(var(--gap-4), env(safe-area-inset-left), env(safe-area-inset-right));
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+html { background: var(--color-bg); color: var(--color-text); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+body { font: 700 var(--type-body)/1.4 "Nunito", "Trebuchet MS", Verdana, sans-serif; overflow-x: hidden; }
+#view { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#game { position: relative; min-height: 100vh; min-height: 100dvh; display: grid; grid-template: "top" auto "status" auto "stage" minmax(170px, 1fr) "moves" auto "shop" auto / minmax(0, 1fr); padding: max(var(--gap-3), env(safe-area-inset-top)) var(--edge) max(var(--gap-4), env(safe-area-inset-bottom)); }
+
+.top { grid-area: top; display: flex; justify-content: space-between; align-items: start; }
+h1 { font: 400 var(--type-title)/1.1 "Caprasimo", Georgia, serif; letter-spacing: -0.01em; }
+#people { font-size: var(--type-note); color: var(--color-text-soft); font-variant-numeric: tabular-nums; }
+
+.status { grid-area: status; display: flex; flex-direction: column; align-items: center; text-align: center; min-height: 10.25rem; }
+#clock { display: flex; flex-direction: column; align-items: center; }
+#seconds { font: 400 var(--type-time)/0.95 "Caprasimo", Georgia, serif; letter-spacing: -0.02em; color: var(--color-time); font-variant-numeric: tabular-nums; }
+#unit { font-size: var(--type-note); line-height: 1.2; color: var(--color-text-soft); }
+#big { font: 400 var(--type-big)/1.05 "Caprasimo", Georgia, serif; letter-spacing: -0.02em; text-wrap: balance; overflow-wrap: anywhere; min-height: 5.35rem; display: grid; align-content: center; }
+.won #big { color: var(--color-action); }
+#stand { font-size: var(--type-lead); font-weight: 800; line-height: 1.25; margin-top: var(--gap-2); text-wrap: balance; overflow-wrap: anywhere; }
+#todo { max-width: 42ch; text-wrap: balance; }
+
+#stage { grid-area: stage; }
+
+.moves { grid-area: moves; display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap-3); width: 100%; max-width: 760px; margin-inline: auto; }
+button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+button:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
+.move { display: flex; align-items: center; justify-content: center; gap: var(--gap-3); min-height: 76px; padding: var(--gap-3) var(--gap-4); border-radius: var(--radius-move); background: var(--color-action); color: var(--color-on-action); font-size: var(--type-lead); font-weight: 800; line-height: 1.15; text-wrap: balance; box-shadow: 0 6px 0 var(--color-action-edge); transition-property: transform, box-shadow, background-color, color; transition-duration: 0.1s; user-select: none; -webkit-user-select: none; }
+.move svg { flex: none; }
+@media (max-width: 400px) { .move { gap: 6px; padding-inline: var(--gap-2); } }
+.move:active, .move.down { transform: translateY(4px) scale(0.98); box-shadow: 0 2px 0 var(--color-action-edge); }
+.move[aria-disabled="true"] { background: var(--color-rest); color: var(--color-on-rest); box-shadow: 0 2px 0 var(--night-950); transform: translateY(4px); cursor: default; }
+.icon { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; margin: -6px -8px 0 0; background: none; border-radius: var(--radius-small); }
+.icon .cut, .icon[aria-pressed="false"] .waves { opacity: 0; }
+.icon[aria-pressed="false"] .cut { opacity: 1; }
+
+#shop { grid-area: shop; display: flex; align-items: center; justify-content: center; gap: var(--gap-3); padding-top: var(--gap-4); font-size: var(--type-note); color: var(--color-text-soft); text-wrap: balance; }
+#swap { flex: none; min-height: 44px; padding: 0 var(--gap-4); border-radius: var(--radius-small); background: var(--color-control); color: var(--color-text); }
+@media (hover: hover) {
+  .move:not([aria-disabled="true"]):hover { background: var(--color-action-hover); }
+  #swap:hover, .icon:hover { background: var(--color-control-hover); }
+}
+#say { position: absolute; top: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* A phone on its side: the words stand at the left, each button at its own hand, the nest between them. */
+@media (max-height: 540px) and (min-width: 600px) {
+  #game { grid-template: "top stage tools" auto "status stage shop" 1fr "left stage right" auto / minmax(0, 1fr) minmax(190px, 1fr) minmax(0, 1fr); column-gap: var(--gap-4); }
+  .top { display: contents; } .top > div { grid-area: top; } .icon { grid-area: tools; justify-self: end; }
+  .status { align-items: start; text-align: start; min-height: 0; padding-top: var(--gap-2); }
+  #clock { align-items: start; } #big { min-height: 0; }
+  .moves { display: contents; } #left { grid-area: left; } #right { grid-area: right; } .move { align-self: end; min-height: 68px; }
+  #shop { align-self: end; justify-content: end; padding: 0 0 var(--gap-3); }
+  #stage { min-height: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .move { transition-duration: 0s; } .move:active, .move.down { transform: none; } }
+@media (forced-colors: active) { .move, #swap { border: 2px solid ButtonText; } }

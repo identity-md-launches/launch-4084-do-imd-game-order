@@ -2,79 +2,48 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Hook games</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Dragon Egg: hold it when it hatches</title>
+<meta name="description" content="Little dragons steal a warm egg from each other. Hold it when it hatches and you get a friend. A quick round for many players.">
+<meta name="theme-color" content="#0d2730">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Dragon Egg">
+<meta property="og:description" content="Little dragons steal a warm egg from each other. Hold it when it hatches and you get a friend.">
+<meta property="og:image" content="./cover.webp">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="800">
+<meta property="og:image:alt" content="A little coral dragon hugs a glowing egg in a nest at night while other dragons watch.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<link rel="preload" href="./fonts/caprasimo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="./fonts/nunito.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="./style.css">
 <script>
-// The settings of this game. kind: tug, boss, fires, boat, last, toy, teams or goal. size: 0 quick, 1 normal, 2 long rounds.
-window.SETTINGS = { kind: "tug", size: 0 };
+// The settings of this game. kind: last one standing. size: 0, quick rounds.
+window.SETTINGS = { kind: "last", size: 0 };
 </script>
-<style>
-  :root { --ink: #fdf6e3; --shade: #0d1b2ab8; --left: #ff8a5c; --right: #58c4dd; font: 600 18px/1.35 "Trebuchet MS", "Avenir Next", Verdana, sans-serif; color: var(--ink); }
-  * { box-sizing: border-box; margin: 0; } html, body { height: 100%; overflow: hidden; background: #16263a; }
-  canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
-  header, footer { position: fixed; left: 0; right: 0; display: flex; gap: 12px; align-items: center; padding: 14px 18px; pointer-events: none; } header > *, footer > * { pointer-events: auto; }
-  header { top: 0; justify-content: space-between; align-items: flex-start; } #title { font-size: 24px; } #todo { max-width: 34ch; text-shadow: 0 1px 6px #0008; } .chips { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
-  .chips > * { background: var(--shade); border: 0; border-radius: 99px; padding: 7px 14px; color: inherit; font: inherit; font-size: 16px; } button { cursor: pointer; } #time { font-size: 22px; font-variant-numeric: tabular-nums; min-width: 62px; text-align: center; }
-  footer { bottom: 0; justify-content: center; gap: 16px; padding-bottom: 20px; } .go { flex: 1; max-width: 340px; border: 0; border-radius: 22px; padding: 20px 12px; font: inherit; font-size: 23px; color: #10202e; background: var(--left); box-shadow: 0 7px 0 #0005; transition: transform .08s, opacity .15s; } #right { background: var(--right); }
-  .go:active { transform: translateY(5px); box-shadow: 0 2px 0 #0005; } .go[disabled] { opacity: .45; cursor: default; } .go:focus-visible, .chips button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
-  #end { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; gap: 6px; pointer-events: none; opacity: 0; transform: scale(.94); transition: .25s; text-shadow: 0 3px 16px #000a; } #end.on { opacity: 1; transform: none; } #end b { font-size: clamp(38px, 9vw, 76px); line-height: 1; } #end p { font-size: 21px; }
-  #pot { font-size: 14px; } [hidden] { display: none !important; }
-  @media (max-width: 620px) { header { padding: 10px 12px; } #title { font-size: 19px; } #todo { font-size: 15px; } .chips > * { font-size: 14px; padding: 6px 11px; } .go { font-size: 19px; padding: 18px 8px; } }
-</style>
 </head>
 <body>
-<canvas id="view"></canvas>
-<header>
-  <div><h1 id="title"></h1><p id="todo" role="status"></p></div>
-  <div class="chips"><span id="time">–</span><span id="people"></span><button id="swap" title="0.75% of each swap goes into the prize pot.">Swap</button><button id="mute" aria-pressed="false">Sound on</button></div>
-</header>
-<div id="end" role="status"><b></b><p></p></div>
-<footer><button class="go" id="left"></button><button class="go" id="right"></button></footer>
-<script type="module">
-import { move, settings, subscribe, swap } from "./arcade.js";
-import { PLAYS } from "./engine.js";
-import { draw, event } from "./scenes.js";
-
-const $ = (id) => document.getElementById(id), { kind, size } = settings, most = PLAYS[kind].most[size];
-const WORDS = {
-  tug: { left: "Pull left", right: "Pull right", todo: "Choose a side and pull. The flag must cross your line, or be on your side when time runs out.", won: { left: "Left wins", right: "Right wins", none: "A draw" } },
-  boss: { left: "Hit left", right: "Hit right", todo: "Hit the side without the shield. The other side heals the boss.", won: { all: "The boss is down", none: "The boss got away" } },
-  fires: { left: "Feed left", right: "Feed right", todo: "Keep both fires burning until sunrise.", won: { all: "Sunrise", none: "A fire went out" } },
-  boat: { left: "Lean left", right: "Lean right", todo: "The wave pushes. Lean against it until the harbour.", won: { all: "Safe in the harbour", none: "The boat tipped over" } },
-  last: { left: "Take the crown", right: "Take the crown", todo: "Take the crown. Have it when the clock runs out.", won: { last: "The crown stays", none: "Nobody" } },
-  toy: { left: "Press", right: "Press", todo: "Press it. Press it again.", won: {} },
-  teams: { left: "Left team", right: "Right team", todo: "Choose a team. The side with more moves wins.", won: { left: "Left wins", right: "Right wins", none: "A draw" } },
-  goal: { left: "Fill left", right: "Fill right", todo: "Fill both bars together before time runs out.", won: { all: "Done, together", none: "Out of time" } },
-}[kind];
-const one = kind === "last" || kind === "toy"; // one button is enough. For a toy it sends left and right in turn
-let state = null, turn = 0, seen = 0, over = 0, sound = null, muted = false;
-const beep = (f, long = 0.09, type = "triangle", vol = 0.12) => { if (!sound || muted) return; const o = sound.createOscillator(), g = sound.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(vol, sound.currentTime); g.gain.exponentialRampToValueAtTime(0.001, sound.currentTime + long); o.connect(g).connect(sound.destination); o.start(); o.stop(sound.currentTime + long); };
-document.title = $("title").textContent = PLAYS[kind].name; $("left").textContent = WORDS.left; $("right").textContent = WORDS.right; $("right").hidden = one;
-const press = (side) => { sound ??= new AudioContext(); if (!state?.ready) return; if (kind === "toy") side = turn++ % 2 ? "right" : "left"; move(side); beep(side === "left" ? 330 : 440); };
-for (const side of ["left", "right"]) $(side).onclick = () => press(side);
-addEventListener("keydown", (e) => { const side = { ArrowLeft: "left", ArrowRight: "right", " ": one ? "left" : null }[e.key]; if (side && !e.repeat) { e.preventDefault(); press(one ? "left" : side); } });
-$("swap").onclick = swap; $("mute").onclick = () => { muted = !muted; $("mute").textContent = muted ? "Sound off" : "Sound on"; $("mute").setAttribute("aria-pressed", muted); };
-
-subscribe((s) => {
-  // New moves of everybody, also of this player, since the last state.
-  const key = (f) => `${f.who}${f.side}`, old = state?.feed ?? [];
-  if (state) for (let i = 0; i < s.feed.length && !(old.length && s.feed.slice(i).map(key).join() === old.slice(0, s.feed.length - i).map(key).join()); i++) { event(s.feed[i], i); if (i === 0) beep(s.feed[0].side === "left" ? 220 : 262, 0.05, "sine", 0.05); }
-  state = s;
-  $("time").textContent = s.seconds ?? "–"; $("time").hidden = kind === "toy"; $("people").textContent = s.players === 1 ? "1 player" : `${s.players} players`; $("swap").hidden = !s.arcade;
-  $("todo").textContent = s.phase === "waiting" && kind !== "toy" ? `${WORDS.todo} Your move starts the round.` : WORDS.todo;
-  for (const side of ["left", "right"]) $(side).disabled = !s.ready;
-  if (s.phase === "over" && over !== s.round) { over = s.round; for (const [i, f] of (s.won === "none" ? [220, 175] : [392, 494, 587]).entries()) setTimeout(() => beep(f, 0.22), i * 130); }
-  $("end").className = s.phase === "over" ? "on" : "";
-  if (s.phase === "over") { $("end").children[0].textContent = s.won === "last" ? `${s.holder ?? "Nobody"} ${s.holder === "You" ? "win" : "wins"}` : WORDS.won[s.won]; $("end").children[1].textContent = s.youWon ? "You won! The next round comes." : "The next round comes."; }
-});
-const ctx = $("view").getContext("2d");
-(function frame(t) {
-  const c = ctx.canvas, scale = Math.min(2, devicePixelRatio), w = innerWidth, h = innerHeight;
-  if (c.width !== Math.round(w * scale) || c.height !== Math.round(h * scale)) { c.width = Math.round(w * scale); c.height = Math.round(h * scale); }
-  ctx.setTransform(scale, 0, 0, scale, 0, 0);
-  if (state) draw(ctx, w, h, t / 1000, state, kind, most);
-  requestAnimationFrame(frame);
-})(0);
-</script>
+<canvas id="view" aria-hidden="true"></canvas>
+<main id="game">
+  <header class="top">
+    <div><h1>Dragon Egg</h1><p id="people">0 players</p></div>
+    <button id="sound" class="icon" type="button" aria-pressed="true" aria-label="Sound"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.500z" fill="currentColor"/><g class="waves"><path d="M15.5 9.300a4 4 0 0 1 0 5.4"/><path d="M18.2 6.800a7.5 7.5 0 0 1 0 10.4"/></g><path class="cut" d="M16 9.500l5 5m0-5l-5 5"/></svg></button>
+  </header>
+  <section class="status" aria-label="The round">
+    <p id="clock"><span id="seconds">10</span><span id="unit">seconds left</span></p>
+    <h2 id="big" hidden></h2>
+    <p id="stand">Nobody has the egg yet</p>
+    <p id="todo">Steal it first. Your move starts the round.</p>
+  </section>
+  <div id="stage"></div>
+  <div class="moves">
+    <button id="left" class="move" type="button" aria-disabled="true" aria-keyshortcuts="ArrowLeft"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m6-6l-6 6 6 6"/></svg><span>Steal from the left</span></button>
+    <button id="right" class="move" type="button" aria-disabled="true" aria-keyshortcuts="ArrowRight"><span>Steal from the right</span><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6l6 6-6 6"/></svg></button>
+  </div>
+  <div id="shop" hidden><button id="swap" type="button">Swap</button><p>0.75% of each swap goes into the prize pot.</p></div>
+</main>
+<p id="say" role="status"></p>
+<script type="module" src="./game.js"></script>
 </body>
 </html>

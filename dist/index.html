@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Dragon Egg: hold it when it hatches</title>
+<meta name="description" content="Little dragons steal a warm egg from each other. Hold it when it hatches and you get a friend. A quick round for many players.">
+<meta name="theme-color" content="#0d2730">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Dragon Egg">
+<meta property="og:description" content="Little dragons steal a warm egg from each other. Hold it when it hatches and you get a friend.">
+<meta property="og:image" content="./cover.webp">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="800">
+<meta property="og:image:alt" content="A little coral dragon hugs a glowing egg in a nest at night while other dragons watch.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<link rel="preload" href="./fonts/caprasimo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="./fonts/nunito.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="./style.css">
+<script>
+// The settings of this game. kind: last one standing. size: 0, quick rounds.
+window.SETTINGS = { kind: "last", size: 0 };
+</script>
+</head>
+<body>
+<canvas id="view" aria-hidden="true"></canvas>
+<main id="game">
+  <header class="top">
+    <div><h1>Dragon Egg</h1><p id="people">0 players</p></div>
+    <button id="sound" class="icon" type="button" aria-pressed="true" aria-label="Sound"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.500z" fill="currentColor"/><g class="waves"><path d="M15.5 9.300a4 4 0 0 1 0 5.4"/><path d="M18.2 6.800a7.5 7.5 0 0 1 0 10.4"/></g><path class="cut" d="M16 9.500l5 5m0-5l-5 5"/></svg></button>
+  </header>
+  <section class="status" aria-label="The round">
+    <p id="clock"><span id="seconds">10</span><span id="unit">seconds left</span></p>
+    <h2 id="big" hidden></h2>
+    <p id="stand">Nobody has the egg yet</p>
+    <p id="todo">Steal it first. Your move starts the round.</p>
+  </section>
+  <div id="stage"></div>
+  <div class="moves">
+    <button id="left" class="move" type="button" aria-disabled="true" aria-keyshortcuts="ArrowLeft"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m6-6l-6 6 6 6"/></svg><span>Steal from the left</span></button>
+    <button id="right" class="move" type="button" aria-disabled="true" aria-keyshortcuts="ArrowRight"><span>Steal from the right</span><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6l6 6-6 6"/></svg></button>
+  </div>
+  <div id="shop" hidden><button id="swap" type="button">Swap</button><p>0.75% of each swap goes into the prize pot.</p></div>
+</main>
+<p id="say" role="status"></p>
+<script type="module" src="./game.js"></script>
+</body>
+</html>

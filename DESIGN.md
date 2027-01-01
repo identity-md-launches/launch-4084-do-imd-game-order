@@ -26,7 +26,8 @@ Tokens are in `:root` of `style.css`, in hex. Rules use the `--color-*` roles, n
 
 The picture has its own colours in `art.js`: `YOU` (coral, never given to somebody else), eight `LOOKS` for other players and four `EGGS`. `World.light()` multiplies
 the whole picture with a night blue (`#5d7f95`) that fades to white at the egg, then adds an ember glow and a dark veil behind the words. Measured against the real pixels
-behind it, text on the picture has a contrast of at least 6.4:1 (`tests/play.mjs layout`).
+behind it, text on the picture had at least 4.4:1 in every run, and about 6 to 8:1 in most (`tests/play.mjs layout`). The lowest is always the large headline, at the
+moment when the egg hatches. The test asks for 4.5:1, and 3:1 for the two large sizes. With forced colours the moves, Swap and the speaker get `ButtonFace`, `ButtonText` and a 2px border, and a resting move gets `GrayText`.
 
 ## Typography
 
@@ -35,12 +36,12 @@ Two local families: **Caprasimo** 400 (`fonts/caprasimo.woff2`, fallback Georgia
 
 | Token | Size | Use |
 |---|---|---|
-| `--type-time` | 72px, line 0.95 | the seconds |
-| `--type-big` | 36 to 44px, line 1.05 | the headline after a round |
+| `--type-time` | 72px, line 0.95 (56px on a small phone on its side) | the seconds |
+| `--type-big` | 36 to 44px, line 1.05 (32px on a small phone on its side, 26px up to 340px high) | the headline after a round |
 | `--type-title` | 26px, line 1.1 | the name of the game |
 | `--type-lead` | 20px, weight 800 | who has the egg, the two moves |
 | `--type-body` | 16px, line 1.4 | what to do now |
-| `--type-note` | 14px | players, unit, Swap and its line. Name tags on the canvas are also 14px |
+| `--type-note` | 14px | players, unit, the "0 seconds left" after a round, Swap and its line. Name tags on the canvas are also 14px |
 
 Changing numbers use `tabular-nums`. Headline and lines use `text-wrap: balance`, and long names may break anywhere. Letter spacing is -0.02em at display sizes and normal elsewhere.
 
@@ -51,11 +52,12 @@ box and puts the nest there, so the picture never needs its own breakpoints. Spa
 
 - `.status` keeps a height of 10.25rem, so the nest does not move when the words change.
 - Up to 400px wide the two moves get tighter inside, and their words wrap to two lines.
-- Windows up to 540px high and at least 600px wide (a phone on its side): words at the left, one move in each lower corner, Swap above the right one, the nest between them.
+- Windows up to 540px high and at least 560px wide (a phone on its side): words at the left, one move in each lower corner, Swap above the right one, the nest between them in
+  a column of at least 160px. Up to 800px wide the seconds, the headline and the moves (64px high) are smaller. Up to 340px high the headline and the holder line are smaller again.
 - The moves are never wider than 760px together.
 - In a wide stage the perches stand in two steps beside the nest (six when there is room). In a narrow one they stand in two rows at the edges.
 
-Checked from 320x568 to 2560x1440. A window lower than 320px on its side, or lower than about 550px upright, scrolls.
+Checked from 320x568 and 568x320 to 2560x1440. A window lower than 320px on its side, or lower than about 550px upright, scrolls.
 
 ## Elevation & Depth
 
@@ -68,14 +70,17 @@ border. Depth in the picture comes from haze between the layers and from the egg
 
 ## Components
 
-- **Move** (`.move`, `#left`, `#right`): icon and words, at least 76px high. States: ready, hover (pointer only), down (`.down`, also for keys), resting. Resting is
+- **Move** (`.move`, `#left`, `#right`): icon and words, at least 76px high (68px on a phone on its side, 64px on a small one). States: ready, hover (pointer only), down (`.down`, also for keys), resting. Resting is
   `aria-disabled="true"`, not `disabled`, so the keyboard focus stays. `press()` in `game.js` blocks the move.
 - **Small button** (`#swap`): 44px high, quiet. Lives in `#shop` next to its one line, and both are hidden outside the arcade.
 - **Icon button** (`.icon`, `#sound`): 44px square, one inline SVG, `aria-pressed` switches the waves and the cross.
-- **Status** (`.status`): seconds and unit, or the headline `#big` after a round, then who has the egg, then what to do. `words.js` writes every line. `#say` tells screen
+  The first real click or tap anywhere starts the sound machine (`game.js`), arrow keys do not.
+- **Status** (`.status`): seconds and unit, which shrink to one small line (`#clock.done`) above the headline `#big` after a round, then who has the egg, then what to do. `words.js` writes every line.
+  Before the first state the HTML says "Waiting for the round" with dashes for the numbers, and the picture shows the empty nest. `#say` tells screen
   readers who has the egg and who won, and does not read the seconds.
 - **Dragon** (`dragon()` in `art.js`): one drawing. The pose has `turn`, `wing`, `flap`, `arms`, `mood`, `tilt`, `squash`, and `baby` for the friend.
-- **Name tag** (`World.tag()`): coral with dark text for you, dark with cream text for others.
+- **Name tag** (`World.tags()`): coral with dark text for you, dark with cream text for others. 24px high. The newest thief keeps the usual place,
+  and a name that would cover another moves in steps of 28px, or sideways when the edge is full, inside the stage.
 
 Every button has the same ring: 3px `--color-focus`, 3px away. With `prefers-reduced-motion` the picture stands still: dragons change places without flying, and there is no confetti.
 

@@ -1,5 +1,5 @@
 // @ts-check
-// All sounds are made here, in code. There is no sound before wake(), and wake() is only called from a click or a key.
+// All sounds are made here, in code. There is no sound before wake(), and wake() is only called from a real click or tap.
 
 /** @type {AudioContext | null} */ let ctx = null;
 /** @type {GainNode | null} */ let out = null;

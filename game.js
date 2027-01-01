@@ -25,8 +25,8 @@ function show(s) {
   world.see(s);
   const w = words(s, clock);
   put("people", w.people); put("stand", w.stand); put("todo", w.todo);
-  if (w.seconds !== null) { put("seconds", String(w.seconds)); put("unit", w.seconds === 1 ? "second left" : "seconds left"); }
-  $("clock").hidden = w.big !== null; $("big").hidden = w.big === null; put("big", w.big ?? "");
+  put("seconds", String(w.seconds)); put("unit", w.seconds === 1 ? "second left" : "seconds left");
+  $("clock").classList.toggle("done", w.big !== null); $("big").hidden = w.big === null; put("big", w.big ?? "");
   $("game").classList.toggle("won", s.phase === "over" && s.youWon);
   put("say", w.big ? `${w.big} ${w.stand} ${w.todo}` : w.stand);
   for (const side of ["left", "right"]) $(side).setAttribute("aria-disabled", String(!s.ready));
@@ -39,11 +39,12 @@ function show(s) {
 
 /** @param {"left" | "right"} side */
 function press(side) {
-  wake();
   const b = $(side); b.classList.add("down"); setTimeout(() => b.classList.remove("down"), 120);
   if (!state?.ready) { rest(); return; }
   world.crouch(); move(side);
 }
+// Nothing plays before the first real click or tap. It comes here before the button's own work, so that move is heard too. Arrow keys play on without sound.
+addEventListener("click", (e) => { if (e.isTrusted) wake(); }, true);
 $("left").addEventListener("click", () => press("left"));
 $("right").addEventListener("click", () => press("right"));
 addEventListener("keydown", (e) => {
@@ -51,10 +52,10 @@ addEventListener("keydown", (e) => {
   if (!side || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
   e.preventDefault(); if (!e.repeat) press(side);
 });
-$("swap").addEventListener("click", () => { wake(); swap(); });
+$("swap").addEventListener("click", () => swap());
 $("sound").addEventListener("click", () => {
   const on = $("sound").getAttribute("aria-pressed") !== "true";
-  $("sound").setAttribute("aria-pressed", String(on)); wake(); setSound(on);
+  $("sound").setAttribute("aria-pressed", String(on)); setSound(on);
 });
 
 // The world fills the window. The nest stands in the free part between the words and the buttons.

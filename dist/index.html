@@ -21,20 +21,26 @@
 <script>
 // The settings of this game. kind: last one standing. size: 0, quick rounds.
 window.SETTINGS = { kind: "last", size: 0 };
+// arcade.js would also take both from the address. This page is only this one game, so they go before it reads them.
+(() => {
+  const url = new URL(location.href);
+  if (!url.searchParams.has("kind") && !url.searchParams.has("size")) return;
+  url.searchParams.delete("kind"); url.searchParams.delete("size"); history.replaceState(history.state, "", url);
+})();
 </script>
 </head>
 <body>
 <canvas id="view" aria-hidden="true"></canvas>
 <main id="game">
   <header class="top">
-    <div><h1>Dragon Egg</h1><p id="people">0 players</p></div>
+    <div><h1>Dragon Egg</h1><p id="people">Players: –</p></div>
     <button id="sound" class="icon" type="button" aria-pressed="true" aria-label="Sound"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.500z" fill="currentColor"/><g class="waves"><path d="M15.5 9.300a4 4 0 0 1 0 5.4"/><path d="M18.2 6.800a7.5 7.5 0 0 1 0 10.4"/></g><path class="cut" d="M16 9.500l5 5m0-5l-5 5"/></svg></button>
   </header>
   <section class="status" aria-label="The round">
-    <p id="clock"><span id="seconds">10</span><span id="unit">seconds left</span></p>
+    <p id="clock"><span id="seconds">–</span><span id="unit">seconds left</span></p>
     <h2 id="big" hidden></h2>
-    <p id="stand">Nobody has the egg yet</p>
-    <p id="todo">Steal it first. Your move starts the round.</p>
+    <p id="stand">Waiting for the round</p>
+    <p id="todo">Moves open when the round loads.</p>
   </section>
   <div id="stage"></div>
   <div class="moves">

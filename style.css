@@ -29,6 +29,7 @@ h1 { font: 400 var(--type-title)/1.1 "Caprasimo", Georgia, serif; letter-spacing
 #clock { display: flex; flex-direction: column; align-items: center; }
 #seconds { font: 400 var(--type-time)/0.95 "Caprasimo", Georgia, serif; letter-spacing: -0.02em; color: var(--color-time); font-variant-numeric: tabular-nums; }
 #unit { font-size: var(--type-note); line-height: 1.2; color: var(--color-text-soft); }
+#clock.done { flex-direction: row; gap: 0.3em; } #clock.done #seconds { font: inherit; font-size: var(--type-note); line-height: 1.2; letter-spacing: normal; }
 #big { font: 400 var(--type-big)/1.05 "Caprasimo", Georgia, serif; letter-spacing: -0.02em; text-wrap: balance; overflow-wrap: anywhere; min-height: 5.35rem; display: grid; align-content: center; }
 .won #big { color: var(--color-action); }
 #stand { font-size: var(--type-lead); font-weight: 800; line-height: 1.25; margin-top: var(--gap-2); text-wrap: balance; overflow-wrap: anywhere; }
@@ -57,14 +58,20 @@ button:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3p
 #say { position: absolute; top: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* A phone on its side: the words stand at the left, each button at its own hand, the nest between them. */
-@media (max-height: 540px) and (min-width: 600px) {
-  #game { grid-template: "top stage tools" auto "status stage shop" 1fr "left stage right" auto / minmax(0, 1fr) minmax(190px, 1fr) minmax(0, 1fr); column-gap: var(--gap-4); }
+@media (max-height: 540px) and (min-width: 560px) {
+  #game { grid-template: "top stage tools" auto "status stage shop" 1fr "left stage right" auto / minmax(0, 1fr) minmax(160px, 1fr) minmax(0, 1fr); column-gap: var(--gap-4); }
   .top { display: contents; } .top > div { grid-area: top; } .icon { grid-area: tools; justify-self: end; }
   .status { align-items: start; text-align: start; min-height: 0; padding-top: var(--gap-2); }
-  #clock { align-items: start; } #big { min-height: 0; }
+  #clock { align-items: start; } #clock.done { margin-bottom: var(--gap-2); } #big { min-height: 0; }
   .moves { display: contents; } #left { grid-area: left; } #right { grid-area: right; } .move { align-self: end; min-height: 68px; }
   #shop { align-self: end; justify-content: end; padding: 0 0 var(--gap-3); }
   #stage { min-height: 0; }
 }
+/* A small phone on its side: the words get smaller, so both moves stay in the window. */
+@media (max-height: 540px) and (min-width: 560px) and (max-width: 800px) {
+  :root { --type-big: 2rem; --type-time: 3.5rem; }
+  #game { padding-bottom: max(var(--gap-3), env(safe-area-inset-bottom)); } .move { min-height: 64px; gap: 6px; padding: var(--gap-2); }
+}
+@media (max-height: 340px) and (min-width: 560px) and (max-width: 800px) { :root { --type-big: var(--type-title); } #stand { font-size: var(--type-body); } }
 @media (prefers-reduced-motion: reduce) { .move { transition-duration: 0s; } .move:active, .move.down { transform: none; } }
-@media (forced-colors: active) { .move, #swap { border: 2px solid ButtonText; } }
+@media (forced-colors: active) { .move, #swap, #sound { border: 2px solid ButtonText; } #sound { background: ButtonFace; color: ButtonText; } .move[aria-disabled="true"] { color: GrayText; border-color: GrayText; } }

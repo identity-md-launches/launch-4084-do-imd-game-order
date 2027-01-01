@@ -8,7 +8,7 @@ import { ME } from "./words.js";
 /** @typedef {import("./types").Stage} Stage */
 /** @typedef {CanvasRenderingContext2D} G */
 /** @typedef {{ path: number[], from: number, long: number, size0: number, size1: number, then: "nest" | "bump" | "perch" | "gone" }} Flight */
-/** @typedef {{ name: string, look: import("./art.js").Look, x: number, y: number, size: number, slot: number, at: "nest" | "perch" | "air", flight: Flight | null, turn: number, shock: number, land: number, seed: number, friend: number | null, born: number }} Actor */
+/** @typedef {{ name: string, look: import("./art.js").Look, x: number, y: number, size: number, slot: number, at: "nest" | "perch" | "air", flight: Flight | null, turn: number, shock: number, land: number, seed: number, friend: number | null, born: number, moved: number }} Actor */
 /** @typedef {{ x: number, y: number, vx: number, vy: number, age: number, life: number, kind: "spark" | "dust" | "heart" | "petal", r: number, color: string, spin: number }} Bit */
 
 const PERCHED = 0.64, TAU = Math.PI * 2;
@@ -21,7 +21,7 @@ export class World {
   constructor(canvas, calm) {
     this.canvas = canvas; this.g = /** @type {G} */ (canvas.getContext("2d", { alpha: false })); this.calm = calm;
     this.back = document.createElement("canvas"); this.front = document.createElement("canvas");
-    this.w = 0; this.h = 0; this.u = 60; this.cx = 0; this.cy = 0; this.quiet = 0; this.dpr = 1; this.key = "";
+    this.w = 0; this.h = 0; this.u = 60; this.cx = 0; this.cy = 0; this.quiet = 0; this.beside = 0; this.top = 0; this.low = 0; this.moves = 0; this.dpr = 1; this.key = "";
     /** @type {number[][]} */ this.slots = [[-2, 0], [2, 0]];
     /** @type {Map<string, Actor>} */ this.cast = new Map();
     /** @type {Bit[]} */ this.bits = [];
@@ -38,7 +38,7 @@ export class World {
     let u = Math.min(s.h / 3.75, 150); const wide = s.w / 2 / u >= 4.1;
     if (!wide) u = Math.min(s.h / 4.5, s.w / 5.25, 150);
     u = Math.max(24, u); const reach = s.w / 2 / u, spare = Math.max(0, s.h - u * (wide ? 3.75 : 4.5));
-    this.u = u; this.quiet = s.w < w * 0.7 ? 0 : s.y; this.cx = s.x + s.w / 2; this.cy = s.y + s.h - u * 0.82 - spare * 0.42;
+    this.u = u; this.beside = s.w < w * 0.7 ? s.x : 0; this.top = s.y; this.low = s.y + s.h; this.quiet = s.w < w * 0.7 ? 0 : s.y; this.cx = s.x + s.w / 2; this.cy = s.y + s.h - u * 0.82 - spare * 0.42;
     const b = Math.min(4.3, reach - 1), a = wide ? Math.min(2.5, b - 1.15) : Math.min(reach - 0.72, 2.5);
     this.slots = wide ? [[-a, 0.18], [a, 0.18], [-b, -0.85], [b, -0.85]] : [[-a, 0.18], [a, 0.18], [-a - 0.06, -1.98], [a + 0.06, -1.98]];
     if (reach > 6.7) this.slots.push([-6, 0.1], [6, 0.1]);
@@ -59,7 +59,7 @@ export class World {
     let n = 7; for (const ch of name) n = (n * 31 + ch.charCodeAt(0)) >>> 0;
     const used = new Set([...this.cast.values()].map((c) => c.look)); let i = n % LOOKS.length;
     for (let k = 0; k < LOOKS.length && used.has(LOOKS[i]); k++) i = (i + 1) % LOOKS.length;
-    const c = /** @type {Actor} */ ({ name, look: name === ME ? YOU : LOOKS[i], x: side * (this.w / 2 / this.u + 1.4), y: -2.2, size: PERCHED, slot: -1, at: "air", flight: null, turn: -side, shock: -9, land: -9, seed: n % 97, friend: null, born: now() });
+    const c = /** @type {Actor} */ ({ name, look: name === ME ? YOU : LOOKS[i], x: side * (this.w / 2 / this.u + 1.4), y: -2.2, size: PERCHED, slot: -1, at: "air", flight: null, turn: -side, shock: -9, land: -9, seed: n % 97, friend: null, born: now(), moved: 0 });
     this.cast.set(name, c); return c;
   }
   /** @param {Actor} c @param {number[]} to @param {number[]} bend two points between @param {number} long @param {Flight["then"]} then */
@@ -84,7 +84,7 @@ export class World {
   /** A move: this dragon comes from its side and takes the egg. @param {string} who @param {"left" | "right"} side */
   steal(who, side) {
     const t = now(), s = side === "left" ? -1 : 1, c = this.actor(who, s), had = this.hold !== null && this.hold !== who ? this.cast.get(this.hold) : null;
-    c.slot = -1; c.turn = -s; c.friend = null; this.hold = who;
+    c.slot = -1; c.turn = -s; c.friend = null; c.moved = ++this.moves; this.hold = who;
     if (had?.flight?.then === "nest") had.flight.then = "bump"; else if (had) { had.shock = t; this.home(had, -s); } // moves can come at the same moment: each one is still seen
     const reach = Math.min(this.w / 2 / this.u - 0.2, 3.4);
     this.fly(c, [0, 0], [c.x + s * 0.5, c.y - 1.1, s * reach, -1.9], 0.44, "nest");
@@ -192,7 +192,10 @@ export class World {
 
   /** @param {number} t */
   draw(t) {
-    const g = this.g, { w, h, u, cx, cy, calm } = this, s = this.state; if (!w || !s) return;
+    const g = this.g, { w, h, u, cx, cy, calm } = this, s = this.state; if (!w) return;
+    if (!s) { // no round yet: the night and the empty nest
+      g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(this.back, 0, 0); g.drawImage(this.front, 0, 0); g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); this.light(g, t, 0); return;
+    }
     const dt = Math.min(0.05, Math.max(0, t - this.last)); this.last = t;
     const over = this.hatch >= 0, since = over ? t - this.hatch : 0, mine = over && s.youWon;
     const want = over ? 1 : s.seconds === null ? 0 : clamp(1 - (s.seconds - 0.5) / 10); this.warm += (want - this.warm) * (calm ? 1 : 1 - Math.exp(-dt * 5));
@@ -217,7 +220,7 @@ export class World {
     if (over && !calm && since < 1.1) { const q = since / 1.1; g.save(); g.translate(cx + q * u * 1.9, cy + (-0.35 - q * 3.2 + q * q * 3.6) * u); g.scale(u * 0.9, u * 0.9); g.translate(0, -0.7); g.rotate(q * 5); g.translate(0, 0.7); g.globalAlpha = clamp((1 - q) * 3); half(g, this.round, true); g.restore(); }
     this.light(g, t, hop);
     this.dust(g, dt, t);
-    for (const c of all) this.tag(g, c);
+    this.tags(g, all);
   }
   /** @param {Actor} c @param {number} t */
   step(c, t) {
@@ -285,19 +288,24 @@ export class World {
     for (const b of this.bits) {
       b.age += dt; if (b.age < 0) continue;
       b.x += b.vx * dt; b.y += b.vy * dt; if (b.kind === "petal") { b.vy += 3.4 * dt; b.vx *= 1 - dt * 0.8; if (b.vy > 1.1) b.vy = 1.1; } else if (b.kind === "dust") b.vx *= 1 - dt * 3;
-      const q = b.age / b.life, x = cx + b.x * u, y = cy + b.y * u, r = b.r * u; g.globalAlpha = clamp((1 - q) * 2.2) * (b.kind === "dust" ? 0.4 : 1) * clamp((y - this.quiet) / 50, 0.12); // nothing bright flies over the words
+      const q = b.age / b.life, x = cx + b.x * u, y = cy + b.y * u, r = b.r * u; g.globalAlpha = clamp((1 - q) * 2.2) * (b.kind === "dust" ? 0.4 : 1) * clamp((y - this.quiet) / 50, 0.12) * (this.beside ? clamp((x - this.beside) / 30, 0.12) : 1); // nothing bright flies over the words
       if (b.kind === "heart") heart(g, x + Math.sin(b.age * 4) * u * 0.06, y, r, b.color);
       else if (b.kind === "petal") oval(g, x, y, r, r * (0.35 + 0.6 * Math.abs(Math.sin(t * 5 + b.spin))), b.color, b.spin + t * 2);
       else oval(g, x, y, r * (b.kind === "dust" ? 1 + q : 1 - q * 0.5), r * (b.kind === "dust" ? 0.7 + q * 0.5 : 1 - q * 0.5), b.color);
     }
     g.globalAlpha = 1;
   }
-  /** The short name under a dragon. @param {G} g @param {Actor} c */
-  tag(g, c) {
-    if (c.at === "air" && c.flight?.then === "gone") return;
-    const { u, cx, cy } = this, me = c.name === ME, name = c.name.length > 14 ? c.name.slice(0, 13) + "…" : c.name;
+  /** The short names under the dragons. The newest thief's name has its usual place. Another name that would cover one moves up or down, inside the stage. @param {G} g @param {Actor[]} all */
+  tags(g, all) {
+    const { u, cx, cy, w } = this, top = this.top + 12, low = this.low - 12, taken = /** @type {number[][]} */ ([]); // middle x, middle y, width
     g.font = '800 14px "Nunito", "Trebuchet MS", sans-serif'; g.textAlign = "center"; g.textBaseline = "middle";
-    const tw = g.measureText(name).width + 18, x = clamp(cx + c.x * u, tw / 2 + 4, this.w - tw / 2 - 4), y = cy + c.y * u + (c.at === "nest" ? u * 0.5 : Math.max(16, u * 0.22));
-    g.beginPath(); g.roundRect(x - tw / 2, y - 12, tw, 24, 12); g.fillStyle = me ? "#ff8f63" : "rgba(8,25,31,.82)"; g.fill(); g.fillStyle = me ? "#35110a" : "#fff6e0"; g.fillText(name, x, y + 1);
+    for (const c of all.filter((a) => a.at !== "air" || a.flight?.then !== "gone").sort((a, b) => b.moved - a.moved)) {
+      const me = c.name === ME, name = c.name.length > 14 ? c.name.slice(0, 13) + "…" : c.name, tw = g.measureText(name).width + 18, fit = (/** @type {number} */ v) => clamp(v, tw / 2 + 4, w - tw / 2 - 4);
+      const x0 = fit(cx + c.x * u), y0 = clamp(cy + c.y * u + (c.at === "nest" ? u * 0.5 : Math.max(16, u * 0.22)), top, low), inward = x0 < w / 2 ? 1 : -1;
+      let x = x0, y = y0; const free = () => y >= top && y <= low && !taken.some((b) => Math.abs(b[0] - x) < (b[2] + tw) / 2 && Math.abs(b[1] - y) < 24);
+      for (let k = 0; !free() && k < 400; k++) { const row = k % 20 + 1; y = y0 + (row % 2 ? 28 : -28) * Math.ceil(row / 2); x = fit(x0 + inward * 24 * Math.floor(k / 20)); } // a full edge goes on beside it
+      taken.push([x, y, tw]);
+      g.beginPath(); g.roundRect(x - tw / 2, y - 12, tw, 24, 12); g.fillStyle = me ? "#ff8f63" : "rgba(8,25,31,.82)"; g.fill(); g.fillStyle = me ? "#35110a" : "#fff6e0"; g.fillText(name, x, y + 1);
+    }
   }
 }
